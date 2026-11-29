@@ -1191,25 +1191,11 @@
   window.switchPerson = () => { try { localStorage.removeItem(ME_KEY(pactId)); } catch(_){}; me = null; whoAmI(); };
 
   (function boot() {
-    let fromHash = (location.hash || "").replace(/^#/, "").trim();
-    if (fromHash && /^[A-Za-z0-9]{20,64}$/.test(fromHash)) {
-      try { localStorage.setItem("sweatpact:pact", fromHash); } catch(_){}
-      pactId = fromHash;
-    } else {
-      try { pactId = localStorage.getItem("sweatpact:pact"); } catch(_){}
-      if (pactId && !location.hash) history.replaceState(null, "", "#" + pactId);
-    }
-    if (!pactId) {
-      $("#gate").classList.add("open");
-      $("#gateForm").onsubmit = ev => {
-        ev.preventDefault();
-        const v = $("#gateIn").value.trim(), m = v.match(/([A-Za-z0-9]{20,64})\s*$/);
-        if (!m) { $("#gateErr").style.display = "block"; return; }
-        try { localStorage.setItem("sweatpact:pact", m[1]); } catch(_){}
-        location.hash = m[1]; location.reload();
-      };
-      return;
-    }
+    // No invite link needed: the pact is built in. Old links with #code still work.
+    const DEFAULT_PACT = "KPlFfk6JM5j0D5MQXprtmU6J4rQK";
+    const fromHash = (location.hash || "").replace(/^#/, "").trim();
+    pactId = /^[A-Za-z0-9]{20,64}$/.test(fromHash) ? fromHash : DEFAULT_PACT;
+    if (location.hash) history.replaceState(null, "", location.pathname + location.search);
     try { me = localStorage.getItem(ME_KEY(pactId)); } catch(_){}
     pull();
     setInterval(() => { if (!document.hidden) pull(); }, 8000);
