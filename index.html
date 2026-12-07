@@ -206,6 +206,25 @@
   .add-another:hover{border-color:var(--me)}
   .ico{width:1.1em;height:1.1em;display:inline-block;vertical-align:-0.18em;flex:none}
   .faces .ico{width:1em;height:1em}
+  /* Dare due */
+  .a-verdict{border:2px solid #ff4d6d;background:linear-gradient(160deg,color-mix(in srgb,#ff4d6d 10%,var(--card)),var(--card) 60%);position:relative;overflow:hidden}
+  .a-verdict .vh{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:4px 10px;margin-bottom:12px}
+  .a-verdict .vt{font-family:"Bricolage Grotesque",sans-serif;font-weight:800;font-size:22px;display:flex;align-items:center;gap:8px}
+  .a-verdict .vt .siren{display:inline-block;animation:siren 1s ease-in-out infinite}
+  @keyframes siren{0%,100%{transform:rotate(-12deg) scale(1)}50%{transform:rotate(12deg) scale(1.15)}}
+  .a-verdict .vw{font-size:12px;color:var(--mute);text-transform:uppercase;letter-spacing:.08em}
+  .vrows{display:flex;flex-direction:column;gap:8px;margin-bottom:12px}
+  .vrow{display:flex;align-items:center;gap:10px;background:var(--empty);border-radius:14px;padding:6px 12px 6px 6px}
+  .vrow .vav{width:40px;height:40px;flex:none}.vrow .vav svg{width:100%;height:100%;overflow:visible}
+  .vrow .vn{flex:1;font-weight:600}
+  .vrow .vs{font-weight:700;font-variant-numeric:tabular-nums}
+  .vrow.fail .vs{color:#e5484d}.vrow.pass .vs{color:#2f9e44}
+  .vrow .vd{font-size:12px;font-weight:600;color:#2f9e44;margin-left:4px}
+  .vowes{font-size:15px;margin-bottom:8px}.vowes b{font-weight:700}
+  .vdare{background:var(--card);border:1px dashed var(--line);border-radius:14px;padding:14px;margin-bottom:12px}
+  .vdare .dare-txt{font-size:17px}
+  .vbtn{width:100%;border:none;border-radius:14px;padding:14px;font-family:"Bricolage Grotesque",sans-serif;font-weight:800;font-size:17px;cursor:pointer;background:#ff4d6d;color:#fff}
+  .vwait{text-align:center;font-size:14px;color:var(--mute)}
   /* Cheers */
   .reacts{display:grid;grid-template-columns:repeat(6,1fr);gap:6px}
   .reacts button{font-size:26px;background:var(--empty);border:2px solid transparent;border-radius:14px;padding:10px 0;cursor:pointer;transition:transform .12s}
@@ -287,7 +306,7 @@
   /* Layout: single column on phones, two clean columns on desktop */
   .cols{display:flex;flex-direction:column;gap:14px}
   .col{display:contents}
-  .a-duel{order:1}.a-go{order:2}.a-week{order:3}.a-dare{order:4}.a-heat{order:5}.a-badges{order:6}
+  .a-verdict{order:0}.a-duel{order:1}.a-go{order:2}.a-week{order:3}.a-dare{order:4}.a-heat{order:5}.a-badges{order:6}
   @media (min-width:900px){
     body{padding-top:32px}
     .wrap{max-width:1160px;gap:18px}
@@ -314,6 +333,7 @@
 
   <div class="cols">
     <div class="col">
+      <section class="card a-verdict" id="verdict" style="display:none"></section>
       <section class="card a-duel">
         <div class="duel" id="duel"></div>
         <div class="taunt" id="taunt"></div>
@@ -808,6 +828,8 @@
       openPicker(el.dataset.k);
     });
 
+    // end-of-week verdict
+    renderVerdict();
     // dare
     const ps = pactStreak();
     $("#pactS").innerHTML = ps ? `🤝 pact kept ${ps} wk${ps>1?'s':''}` : "";
@@ -989,6 +1011,64 @@
         : `<span class="pill" id="dareCat">No dare yet</span><div class="dare-txt" id="dareTxt" style="color:var(--mute)">Draw one from the deck to set this week's stakes.</div>`}</div>
       ${can ? `<div class="dare-actions"><button class="main" id="dDraw">🎲 Draw</button><button id="dDeck">📜 Deck</button><button id="dOwn">✏️ Write</button></div>` : ""}`;
     if (can) { $("#dDraw").onclick = drawDare; $("#dDeck").onclick = openDeck; $("#dOwn").onclick = writeDare; }
+  }
+  // ---------- end-of-week verdict ----------
+  // The dare owed is frozen into pact.verdicts[<last week's Monday>] the first time someone opens the app after the week ends,
+  // so changing this week's dare doesn't change what's owed. Who owes it is computed live (last week is still editable).
+  let verdictWriting = false;
+  function lastWeekVerdict() {
+    const t = today(), lastMon = addDays(monday(t), -7), wk = key(lastMon);
+    const ids = Object.keys(people).filter(id => people[id]?.nick);
+    if (ids.length < 2) return null;
+    const rows = ids.map(id => { const p = people[id], g = p.goal || 3, c = weekCount(p, lastMon); return {id, p, g, c, pass: c >= g}; });
+    const losers = rows.filter(r => !r.pass);
+    if (!losers.length) return null;
+    return {wk, lastMon, rows, losers};
+  }
+  function ensureVerdictSnapshot(v) {
+    if (pact.verdicts?.[v.wk] || verdictWriting || mode !== "live" || !myP()) return;
+    verdictWriting = true;
+    const cur = currentDare() || (() => { const r = ALL_DARES[Math.floor(Math.random()*ALL_DARES.length)]; return {c: r.c, t: r.t}; })();
+    // Freeze the owed dare, and deal a fresh one for the new week.
+    let next; do { next = ALL_DARES[Math.floor(Math.random()*ALL_DARES.length)]; } while (ALL_DARES.length > 1 && next.t === cur.t);
+    const verdicts = {...(pact.verdicts || {}), [v.wk]: {dare: cur.t, cat: cur.c, done: {}}};
+    const keep = Object.keys(verdicts).sort().slice(-12);
+    pact = {...pact, verdicts: Object.fromEntries(keep.map(k => [k, verdicts[k]])), dare: next.t, cat: next.c, stakes: null};
+    queueWrite("pact/main", {...pact}).finally(() => { verdictWriting = false; });
+  }
+  function renderVerdict() {
+    const el = $("#verdict");
+    const v = mode === "live" || mode === "local" ? lastWeekVerdict() : null;
+    if (!v) { el.style.display = "none"; return; }
+    ensureVerdictSnapshot(v);
+    const snap = pact.verdicts?.[v.wk];
+    if (!snap) { el.style.display = "none"; return; }
+    const done = snap.done || {};
+    const pending = v.losers.filter(r => !done[r.id]);
+    if (!pending.length) { el.style.display = "none"; return; }
+    const rng = `${v.lastMon.toLocaleDateString(undefined,{month:"short",day:"numeric"})}–${addDays(v.lastMon,6).toLocaleDateString(undefined,{month:"short",day:"numeric"})}`;
+    const nameOf = r => r.id === me ? "You" : (r.p.nick || "?");
+    const owes = v.losers.length === v.rows.length
+      ? `Nobody hit their goal, so <b>everyone</b> owes the dare. 😬`
+      : v.losers.length === 1 ? `<b>${esc(nameOf(v.losers[0]))}</b> ${v.losers[0].id === me ? "owe" : "owes"} the dare:`
+      : `<b>${v.losers.map(r => esc(nameOf(r))).join(" & ")}</b> owe the dare:`;
+    const iOwe = pending.some(r => r.id === me);
+    const waitingOn = pending.filter(r => r.id !== me).map(r => esc(r.p.nick || "?"));
+    el.innerHTML = `<div class="vh"><div class="vt"><span class="siren">🚨</span> Dare due</div><div class="vw">Last week · ${rng}</div></div>
+      <div class="vrows">${v.rows.map(r => `<div class="vrow ${r.pass ? 'pass' : 'fail'}"><div class="vav">${avatarSVG(avOf(r.p, r.id), r.pass ? "happy" : "meh", "still")}</div>
+        <div class="vn">${esc(r.p.nick || "?")}${r.id === me ? ' <span style="color:var(--mute);font-weight:400">(you)</span>' : ''}</div>
+        <div class="vs">${r.c}/${r.g} ${r.pass ? '✅' : '❌'}</div>${!r.pass && done[r.id] ? '<span class="vd">done</span>' : ''}</div>`).join("")}</div>
+      <div class="vowes">${owes}</div>
+      <div class="vdare"><span class="pill">${esc(snap.cat || "🎲 Dare")}</span><div class="dare-txt" style="margin-top:8px">${esc(snap.dare)}</div></div>
+      ${iOwe ? `<button class="vbtn" id="vDone">I did my dare ✅</button>` : ""}
+      ${waitingOn.length ? `<div class="vwait" ${iOwe ? 'style="margin-top:10px"' : ''}>Waiting on ${waitingOn.join(" & ")} to send proof 👀</div>` : ""}`;
+    el.style.display = "block";
+    const b = $("#vDone");
+    if (b) b.onclick = () => {
+      const vs = {...(pact.verdicts || {})}; const s = {...vs[v.wk]}; s.done = {...(s.done || {}), [me]: true}; vs[v.wk] = s;
+      pact = {...pact, verdicts: vs}; queueWrite("pact/main", {...pact});
+      cannons(2); toast("Dare done. Debt paid. 🫡"); render();
+    };
   }
   function setDare(c, t) {
     pact = {...pact, dare: t, cat: c, stakes: null};
