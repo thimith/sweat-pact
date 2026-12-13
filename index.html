@@ -631,7 +631,7 @@
   const others = () => Object.keys(people).filter(id => id !== me).map(id => [id, people[id]]);
 
   const weekCount = (p, mon) => {
-    let c = 0; for (let i=0;i<7;i++) if (p.log && p.log[key(addDays(mon,i))]) c++; return c;
+    let c = 0; for (let i=0;i<7;i++) c += sess(p, key(addDays(mon,i))).length; return c;
   };
   const weekStreak = (p) => {
     let mon = monday(today()), s = 0;
