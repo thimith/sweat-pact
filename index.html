@@ -242,14 +242,15 @@
   .lrow:last-child{border-bottom:none}
   .ldate{font-size:13px;color:var(--mute);line-height:1.3;padding-top:3px}
   .ldate b{display:block;color:var(--text);font-size:15px;font-weight:600}
-  .lpill{display:inline-flex;align-items:center;gap:5px;white-space:nowrap;border-radius:999px;padding:4px 10px 4px 6px;font-size:13px;font-weight:600;
+  .lpill{display:inline-flex;align-items:center;gap:4px;white-space:nowrap;border-radius:999px;padding:3px 7px 3px 4px;font-size:9px;font-weight:600;
          background:color-mix(in srgb,var(--lc) 16%,transparent);color:var(--text);align-self:start;justify-self:start}
-  .lpill .ico{width:18px;height:18px}
+  .lpill .ico{width:13px;height:13px}
+  .lrow.nopill{grid-template-columns:78px 1fr}
   .lnote{font-size:14px;line-height:1.4;word-break:break-word;padding-top:3px}
   .lnote.none{color:var(--mute);font-style:italic}
   .lmore{width:100%;margin-top:10px;border:1.5px dashed var(--line);background:none;color:var(--text);border-radius:12px;padding:11px;font:inherit;font-size:14px;font-weight:600;cursor:pointer}
   .lempty{color:var(--mute);font-size:14px;text-align:center;padding:16px 0}
-  @media (max-width:420px){.lrow{grid-template-columns:62px 1fr;row-gap:4px}.lrow .lnote{grid-column:2;padding-top:0}}
+  @media (max-width:420px){.lrow{grid-template-columns:62px 1fr;row-gap:4px}.lrow .lnote{grid-column:2;padding-top:0}.lrow.nopill{grid-template-columns:62px 1fr}.lrow.nopill .lnote{padding-top:3px}}
   /* Cheers */
   .reacts{display:grid;grid-template-columns:repeat(6,1fr);gap:6px}
   .reacts button{font-size:26px;background:var(--empty);border:2px solid transparent;border-radius:14px;padding:10px 0;cursor:pointer;transition:transform .12s}
@@ -1141,13 +1142,15 @@
     const shown = all.filter(w => !logOff.has(w.e));
     $("#logCount").textContent = shown.length === all.length ? `${all.length} total` : `${shown.length} of ${all.length}`;
     if (!shown.length) { $("#logList").innerHTML = `<div class="lempty">${all.length ? "Nothing with these filters." : "No workouts logged yet."}</div>`; return; }
+    // When the list is down to one type, the pill adds nothing: show just date + note.
+    const oneType = new Set(shown.map(w => w.e)).size === 1 && logOff.size > 0;
     let html = "", lastMonth = "";
     for (const w of shown.slice(0, logLimit)) {
       const d = new Date(w.k + "T00:00");
       const m = d.toLocaleDateString(undefined, {month: "long", year: "numeric"});
       if (m !== lastMonth) { html += `<div class="lmonth">${esc(m)}</div>`; lastMonth = m; }
-      html += `<div class="lrow"><div class="ldate"><b>${d.toLocaleDateString(undefined,{month:"short",day:"numeric"})}</b>${d.toLocaleDateString(undefined,{weekday:"short"})}</div>
-        <span class="lpill">${ico(w.e)}${esc(typeName(w.e))}</span>
+      html += `<div class="lrow ${oneType ? 'nopill' : ''}"><div class="ldate"><b>${d.toLocaleDateString(undefined,{month:"short",day:"numeric"})}</b>${d.toLocaleDateString(undefined,{weekday:"short"})}</div>
+        ${oneType ? '' : `<span class="lpill">${ico(w.e)}${esc(typeName(w.e))}</span>`}
         <div class="lnote ${w.n ? '' : 'none'}">${w.n ? esc(w.n) : "No note"}</div></div>`;
     }
     if (shown.length > logLimit) html += `<button class="lmore" id="logMore">Show ${Math.min(30, shown.length - logLimit)} more</button>`;
