@@ -184,6 +184,7 @@
   .day:nth-child(-n+2) .dot.show .tip,.day:nth-child(n+6) .dot.show .tip{transform:translateY(0)}
   .note-in{width:100%;background:var(--empty);border:1px solid var(--line);color:var(--text);border-radius:14px;padding:12px 14px;font:inherit;font-size:16px;resize:none;margin-bottom:6px}
   .note-in:focus{outline:none;border-color:var(--me)}
+  #logBtn:disabled{opacity:.4;cursor:default}
   .hint{font-size:12px;color:var(--mute);margin:10px 0 8px}
   .sheet-actions{display:flex;gap:8px;margin-top:14px}
   .sheet-actions button{flex:1;border-radius:14px;padding:13px;font:inherit;font-weight:600;font-size:15px;cursor:pointer}
@@ -405,9 +406,11 @@
     <div id="sessList"></div>
     <button class="add-another" id="addAnother">+ Add another workout</button>
     <div id="formWrap">
-    <textarea class="note-in" id="noteIn" rows="2" maxlength="200" placeholder="Add a note (optional): new PR, felt strong, survived leg day…"></textarea>
-    <div class="hint" id="pickHint">Pick your workout to log it</div>
+    <div class="hint" id="pickHint" style="margin-top:0">1. Pick your workout</div>
     <div class="chips" id="chips"></div>
+    <div class="hint" id="noteHint">2. Add a note (optional)</div>
+    <textarea class="note-in" id="noteIn" rows="2" maxlength="200" placeholder="New PR, 30min class, survived leg day…"></textarea>
+    <button class="primary" id="logBtn" disabled>Pick a workout first</button>
     <div class="sheet-actions" id="editActs" style="display:none"><button class="btn-save" id="noteSave">Save</button><button class="btn-del" id="dayDel">Remove workout</button></div>
     </div>
     <button class="ghost" id="pickCancel">Cancel</button>
@@ -938,18 +941,22 @@
     $("#pickTitle").textContent = editing ? `Edit ${typeName(cur.e)}`
       : ss.length ? `Add ${nth} workout` : (dn === "today" ? "What did you crush?" : `Backfill ${dn}`);
     $("#noteIn").value = cur?.n || "";
-    $("#pickHint").textContent = editing ? "Workout type" : "Pick your workout to log it";
+    $("#pickHint").textContent = editing ? "Workout type" : "1. Pick your workout";
+    $("#noteHint").textContent = editing ? "Note" : "2. Add a note (optional)";
     $("#editActs").style.display = editing ? "flex" : "none";
+    $("#logBtn").style.display = editing ? "none" : "block";
     $("#sessList").style.display = "none";
     $("#addAnother").style.display = "none";
     $("#formWrap").style.display = "block";
     const drawChips = () => {
+      const lb = $("#logBtn"); lb.disabled = !sel;
+      lb.textContent = sel ? `Log ${typeName(sel)} 💪` : "Pick a workout first";
       $("#chips").innerHTML = TYPES.map(([e,n]) => `<button class="chip ${e===sel?'sel':''}" data-e="${e}"><span>${ico(e)}</span>${n}</button>`).join("");
       document.querySelectorAll("#chips .chip").forEach(b => b.onclick = () => {
-        if (editing) { sel = b.dataset.e; drawChips(); }
-        else { close("#pickScrim"); addSession(k, b.dataset.e, $("#noteIn").value); }
+        sel = b.dataset.e; drawChips();
       });
     };
+    $("#logBtn").onclick = () => { if (!sel) return; close("#pickScrim"); addSession(k, sel, $("#noteIn").value); };
     drawChips();
     $("#noteSave").onclick = () => {
       const list = sess(myP(), k); list[idx] = {e: sel, n: $("#noteIn").value};
