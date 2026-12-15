@@ -245,7 +245,9 @@
   .lpill{display:inline-flex;align-items:center;gap:4px;white-space:nowrap;border-radius:999px;padding:3px 7px 3px 4px;font-size:9px;font-weight:600;
          background:color-mix(in srgb,var(--lc) 16%,transparent);color:var(--text);align-self:start;justify-self:start}
   .lpill .ico{width:13px;height:13px}
-  .lrow.nopill{grid-template-columns:78px 1fr}
+  .lrow{grid-template-columns:78px 1fr !important}
+  .lnote .ltype{font-weight:700}
+  .lnote .none{color:var(--mute);font-style:italic}
   .lnote{font-size:14px;line-height:1.4;word-break:break-word;padding-top:3px}
   .lnote.none{color:var(--mute);font-style:italic}
   .lmore{width:100%;margin-top:10px;border:1.5px dashed var(--line);background:none;color:var(--text);border-radius:12px;padding:11px;font:inherit;font-size:14px;font-weight:600;cursor:pointer}
@@ -1149,9 +1151,12 @@
       const d = new Date(w.k + "T00:00");
       const m = d.toLocaleDateString(undefined, {month: "long", year: "numeric"});
       if (m !== lastMonth) { html += `<div class="lmonth">${esc(m)}</div>`; lastMonth = m; }
-      html += `<div class="lrow ${oneType ? 'nopill' : ''}"><div class="ldate"><b>${d.toLocaleDateString(undefined,{month:"short",day:"numeric"})}</b>${d.toLocaleDateString(undefined,{weekday:"short"})}</div>
-        ${oneType ? '' : `<span class="lpill">${ico(w.e)}${esc(typeName(w.e))}</span>`}
-        <div class="lnote ${w.n ? '' : 'none'}">${w.n ? esc(w.n) : "No note"}</div></div>`;
+      // Written out: "Yoga - 30min class". With one type filtered, just the note.
+      const line = oneType
+        ? (w.n ? esc(w.n) : `<span class="none">No note</span>`)
+        : `<b class="ltype">${esc(typeName(w.e))}</b>${w.n ? ` - ${esc(w.n)}` : ""}`;
+      html += `<div class="lrow"><div class="ldate"><b>${d.toLocaleDateString(undefined,{month:"short",day:"numeric"})}</b>${d.toLocaleDateString(undefined,{weekday:"short"})}</div>
+        <div class="lnote">${line}</div></div>`;
     }
     if (shown.length > logLimit) html += `<button class="lmore" id="logMore">Show ${Math.min(30, shown.length - logLimit)} more</button>`;
     $("#logList").innerHTML = html;
