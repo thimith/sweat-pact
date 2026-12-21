@@ -248,6 +248,8 @@
   .lpill .ico{width:13px;height:13px}
   .lrow{grid-template-columns:78px 1fr !important}
   .lnote .ltype{font-weight:700}
+  .lnote a,.srow .st a{color:inherit;text-decoration:underline;text-decoration-color:var(--me);text-decoration-thickness:2px;text-underline-offset:3px;word-break:break-all}
+  .lnote a:hover,.srow .st a:hover{color:var(--me)}
   .lnote .none{color:var(--mute);font-style:italic}
   .lnote{font-size:14px;line-height:1.4;word-break:break-word;padding-top:3px}
   .lnote.none{color:var(--mute);font-style:italic}
@@ -704,6 +706,17 @@
     for (const [fid, p] of Object.entries(people)) for (const c of (p.sent || [])) if (c.to === toId && c.day === k) out.push({...c, from: fid});
     return out.sort((a,b) => a.at - b.at);
   }
+  // Notes: escape, then turn web addresses into links that open in a new tab.
+  function linkify(text) {
+    return esc(text).replace(/\b(https?:\/\/[^\s<]+|www\.[^\s<]+)/gi, m => {
+      const trail = (m.match(/[.,!?;:)\]]+$/) || [""])[0];
+      const url = trail ? m.slice(0, -trail.length) : m;
+      const href = /^https?:/i.test(url) ? url : "https://" + url;
+      let label = url.replace(/^https?:\/\//i, "").replace(/^www\./i, "");
+      if (label.length > 42) label = label.slice(0, 40) + "…";
+      return `<a href="${href}" target="_blank" rel="noopener noreferrer">${label}</a>` + trail;
+    });
+  }
   const typeName = e => (TYPES.find(x => x[0] === e) || [e,"Workout"])[1];
   const pactStreak = () => {
     const ps = Object.values(people); if (ps.length < 2) return 0;
@@ -923,7 +936,7 @@
     const dn = dayName(k);
     $("#pickTitle").textContent = dn === "today" ? "Today's workouts" : `${dn[0].toUpperCase()+dn.slice(1)}'s workouts`;
     $("#sessList").innerHTML = ss.map((s,i) => `<div class="srow"><span class="se">${ico(s.e)}</span>
-        <div class="st"><b>${esc(typeName(s.e))}</b>${s.n ? `<span>${esc(s.n)}</span>` : ""}</div>
+        <div class="st"><b>${esc(typeName(s.e))}</b>${s.n ? `<span>${linkify(s.n)}</span>` : ""}</div>
         <button class="sbtn" data-ed="${i}" aria-label="Edit">Edit</button></div>`).join("");
     $("#sessList").style.display = "block";
     $("#formWrap").style.display = "none";
@@ -974,7 +987,7 @@
     const sent = cheersFor(toId, k).filter(c => c.from === me);
     $("#cheerTitle").textContent = `Cheer ${p.nick} on`;
     $("#cheerDay").innerHTML = `<div class="hint" style="margin-top:0">${esc(dn === "today" ? "Today" : dn[0].toUpperCase()+dn.slice(1))}</div>` +
-      ss.map(s => `<div class="srow"><span class="se">${ico(s.e)}</span><div class="st"><b>${esc(typeName(s.e))}</b>${s.n ? `<span>${esc(s.n)}</span>` : ""}</div></div>`).join("") +
+      ss.map(s => `<div class="srow"><span class="se">${ico(s.e)}</span><div class="st"><b>${esc(typeName(s.e))}</b>${s.n ? `<span>${linkify(s.n)}</span>` : ""}</div></div>`).join("") +
       (sent.length ? `<div class="hint">You already sent: ${sent.map(c => esc(c.r) + (c.m ? " “" + esc(c.m) + "”" : "")).join(" · ")}</div>` : "");
     let sel = "🔥";
     const draw = () => { $("#reacts").innerHTML = REACTS.map(r => `<button type="button" class="${r===sel?'sel':''}" data-r="${r}">${r}</button>`).join("");
@@ -1160,8 +1173,8 @@
       if (m !== lastMonth) { html += `<div class="lmonth">${esc(m)}</div>`; lastMonth = m; }
       // Written out: "Yoga - 30min class". With one type filtered, just the note.
       const line = oneType
-        ? (w.n ? esc(w.n) : `<span class="none">No note</span>`)
-        : `<b class="ltype">${esc(typeName(w.e))}</b>${w.n ? ` - ${esc(w.n)}` : ""}`;
+        ? (w.n ? linkify(w.n) : `<span class="none">No note</span>`)
+        : `<b class="ltype">${esc(typeName(w.e))}</b>${w.n ? ` - ${linkify(w.n)}` : ""}`;
       html += `<div class="lrow"><div class="ldate"><b>${d.toLocaleDateString(undefined,{month:"short",day:"numeric"})}</b>${d.toLocaleDateString(undefined,{weekday:"short"})}</div>
         <div class="lnote">${line}</div></div>`;
     }
